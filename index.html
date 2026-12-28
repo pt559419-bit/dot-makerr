@@ -1,0 +1,186 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dot Art Generator</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 20px;
+  background: #111;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+
+h1 {
+  color: #f0c69e;
+}
+
+.container {
+  max-width: 1000px;
+  margin: auto;
+}
+
+canvas {
+  width: 100%;
+  height: auto;
+  margin-top: 20px;
+  background: #222;
+  border-radius: 8px;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-top: 20px;
+}
+
+input, button {
+  padding: 12px;
+  border-radius: 8px;
+}
+
+button {
+  background: #d5a77e;
+  border: none;
+  cursor: pointer;
+  font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h1>DOT ART GENERATOR</h1>
+<p>Turn your photograph into thousands of coloured dots.</p>
+
+<div class="controls">
+  <input type="file" id="upload" accept="image/*">
+
+  <label>
+    Dot size
+    <input type="range" id="dotSize"
+           min="1" max="10" value="3">
+  </label>
+
+  <label>
+    Dot spacing
+    <input type="range" id="spacing"
+           min="3" max="15" value="6">
+  </label>
+
+  <button id="download">Download Artwork</button>
+</div>
+
+<canvas id="canvas"></canvas>
+</div>
+
+<script>
+const upload = document.getElementById("upload");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const dotSize = document.getElementById("dotSize");
+const spacing = document.getElementById("spacing");
+
+let originalImage = null;
+
+upload.addEventListener("change", function(e) {
+    const file = e.target.files[0];
+
+    if (!file) return;
+
+    const img = new Image();
+    img.onload = function() {
+        originalImage = img;
+        drawDots();
+        URL.revokeObjectURL(img.src);
+    };
+
+    img.src = URL.createObjectURL(file);
+});
+
+function drawDots() {
+    if (!originalImage) return;
+
+    const width = originalImage.naturalWidth;
+    const height = originalImage.naturalHeight;
+
+    canvas.width = width;
+    canvas.height = height;
+
+    const temp = document.createElement("canvas");
+    temp.width = width;
+    temp.height = height;
+
+    const tctx = temp.getContext("2d", {
+        willReadFrequently: true
+    });
+
+    tctx.drawImage(originalImage, 0, 0);
+
+    const pixels = tctx.getImageData(
+        0, 0, width, height
+    ).data;
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, width, height);
+
+    const gap = Number(spacing.value);
+    const radius = Number(dotSize.value);
+
+    for (let y = 0; y < height; y += gap) {
+        for (let x = 0; x < width; x += gap) {
+
+            const index = (y * width + x) * 4;
+
+            const r = pixels[index];
+            const g = pixels[index + 1];
+            const b = pixels[index + 2];
+            const a = pixels[index + 3];
+
+            if (a === 0) continue;
+
+            ctx.beginPath();
+
+            ctx.arc(
+                x,
+                y,
+                radius,
+                0,
+                Math.PI * 2
+            );
+
+            ctx.fillStyle =
+                `rgba(${r},${g},${b},${a / 255})`;
+
+            ctx.fill();
+        }
+    }
+}
+
+dotSize.addEventListener("input", drawDots);
+spacing.addEventListener("input", drawDots);
+
+document.getElementById("download")
+.addEventListener("click", function() {
+    const link = document.createElement("a");
+    link.download = "my-dot-art.png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+});
+</script>
+
+</body>
+</html>
